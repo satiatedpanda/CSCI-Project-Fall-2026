@@ -88,6 +88,10 @@ char* hand_name(int score);
  * @brief Main function, includes the main game itself
  * Will continue to loop in main game loop until only a single player remains
  */
+/**
+ * @brief Main function, includes the main game itself
+ * Will continue to loop in main game loop until only a single player remains
+ */
 int main(void) {
     printf(
         FONT_RED FONT_BOLD
