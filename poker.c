@@ -83,6 +83,8 @@ void print_game(
 );
 void betting_round_start(GameParams* a);
 char* hand_name(int score);
+void save_game(Player PlayerArray[], GameParams* Params);
+void load_game(Player PlayerArray[], GameParams* Params);
 
 /**
  * @brief Main function, includes the main game itself
@@ -93,23 +95,26 @@ char* hand_name(int score);
  * Will continue to loop in main game loop until only a single player remains
  */
 int main(void) {
-    printf(
-        FONT_RED FONT_BOLD
-        "NOTE:\nPlease enlarge your terminal before playing, the game will "
-        "malfunction if the terminal window is too small\n\n" FONT_RESET
-    );
-    printf("NOTE:\nPlease enlarge your terminal before playing, the game will malfunction if the terminal window is too small\n\n");
-
+    // Sets console to display UTF-8 characters, works for Windows/Linux
     #ifdef _WIN32
     SetConsoleOutputCP(CP_UTF8);
     #else
     setlocale(LC_ALL, "en_US.UTF-8");
     #endif
 
+    // Initializes General game paramater object, and player array
     GameParams Params;
     init_param(&Params);
+    Player PlayerArray[10];
     srand(time(NULL));
     rand(); // flushes first call which is weirdly predictable
+
+    // General info for user
+    printf(
+        FONT_RED FONT_BOLD
+        "\n>>>>\n-NOTE:\n-Please enlarge your terminal before playing, the game will "
+        "malfunction if the terminal window is too small\n<<<<\n" FONT_RESET
+    );
     printf("\n\nDo you need to read the rules? Y for yes, anything else for no\n-> ");
     char check1; // garbage string just for this first check
     scanf(" %c", &check1);
@@ -120,86 +125,110 @@ int main(void) {
             "https://beginnerpoker.com/holdem/rules.html\nHand Rankings-> "
             "https://beginnerpoker.com/fundamentals/hand-rankings.html\n\n"
         );
-        // im sorry I ran out of time, and this explains the rules better than I could anyways
     }
-    do {
-        printf("How many Players will be playing? Input an integer from 2-10\n-> ");
-        if (!scanf(" %d", &Params.num_players)) {
-            printf(FONT_RED "Invalid type input" FONT_RESET "\n");
-            exit(102);
-        }
-        empty_stdin();
-        if (Params.num_players > 1 && Params.num_players < 11) {
-            break;
-        } else {
-            printf(
-                FONT_RED "Invalid input, please input a valid number between "
-                         "1-10" FONT_RESET "\n"
-            );
-        }
-    } while (1);
-    printf("%d players\n", Params.num_players);
-    printf("\n\nPre-Assign names? Y for yes, anything else for no\n-> ");
-    char check2; // garbage string just for this second check
-    scanf(" %c", &check2);
+
+    // Load game
+    printf("\nLoad saved game? Y for yes, anything else for no\n-> ");
+    char load_choice;
+    scanf(" %c", &load_choice);
     empty_stdin();
-    Player PlayerArray[Params.num_players];
-    Params.button_idx = rand() % Params.num_players;
-    char namearray[10][6] = {
-        "Adam",
-        "Bob",
-        "Tim",
-        "Emily",
-        "James",
-        "Ash",
-        "Shay",
-        "Jack",
-        "Mary",
-        "Cindy"
-    }; // mainly used for testing purposes
-    for (int i = 0; i < Params.num_players; i++) { // initilizes all players
-        Player a;
-        init_player(&a, i);
-        PlayerArray[i] = a;
-        if (check2 == 'Y') {
-            strcpy(PlayerArray[i].player_name, namearray[i]);
-        }
+    if (load_choice == 'Y') {
+        load_game(PlayerArray, &Params);
     }
-    if (check2 != 'Y') {
-        for (int i = 0; i < Params.num_players; i++) { // assigns names
-            while(1) {
-                char temp[6]; // temp string to check if its valid
+    // This runs if not loading a game
+    // Section asks user how many players will play, and their names
+    else {
+        do {
+            // user input loop, loops until correct input or invalid type error hit
+            printf("How many Players will be playing? Input an integer from 2-10\n-> ");
+            if (!scanf(" %d", &Params.num_players)) {
+                // runs if user inputs an invalid type (eg spaces, or non-numeric characters)
+                printf(FONT_RED "Invalid type input" FONT_RESET "\n");
+                exit(102);
+            }
+            empty_stdin();
+            // checks for valid number entered
+            if (Params.num_players > 1 && Params.num_players < 11) {
+                break;
+            } else {
+                // runs if number is invalid
                 printf(
-                    "\nEnter Player %d's name (5 characters or less, letters "
-                    "only, no spaces)\n-> ",
-                    PlayerArray[i].player_id
+                    FONT_RED "Invalid input, please input a valid number between "
+                            "1-10" FONT_RESET "\n"
                 );
-                // https://stackoverflow.com/questions/1247989/how-do-you-allow-spaces-to-be-entered-using-scanf - restricts spaces instead
-                if (!scanf(" %5[^\n]", temp)) {
-                    // is it possible to fail this?
-                    printf(FONT_RED "Invalid type input" FONT_RESET "\n");
-                    exit(104);
-                } else {
-                    empty_stdin();
-                    // this removes all characters left over in the scanf
-                    if (isAlphabetOnly(temp)) {
-                        strcpy(PlayerArray[i].player_name, temp);
-                        break;
-                    }
+            }
+        } while (1);
+
+        // Name section
+        printf("%d players\n", Params.num_players);
+        printf("\n\nPre-Assign names? Y for yes, anything else for no\n-> ");
+        char check2; // garbage string just for this second check
+        scanf(" %c", &check2);
+        empty_stdin();
+        Params.button_idx = rand() % Params.num_players;
+        char namearray[10][6] = { // mainly used for testing purposes (or if user is lazy)
+            "Adam",
+            "Bob",
+            "Tim",
+            "Emily",
+            "James",
+            "Ash",
+            "Shay",
+            "Jack",
+            "Mary",
+            "Cindy"
+        };
+        // Auto assigns names if user entered 'Y'
+        for (int i = 0; i < Params.num_players; i++) { // initilizes all players
+            Player a;
+            init_player(&a, i);
+            PlayerArray[i] = a;
+            if (check2 == 'Y') {
+                strcpy(PlayerArray[i].player_name, namearray[i]);
+            }
+        }
+        // User Assigned Name section
+        if (check2 != 'Y') {
+            for (int i = 0; i < Params.num_players; i++) {
+                while(1) {
+                    char temp[6]; // temp string to check if its valid
                     printf(
-                        FONT_RED "Invalid type input" FONT_RESET
-                                 " - failed alphabet only test\n"
+                        "\nEnter Player %d's name (5 characters or less, letters "
+                        "only, no spaces)\n-> ",
+                        PlayerArray[i].player_id
                     );
+                    // https://stackoverflow.com/questions/1247989/how-do-you-allow-spaces-to-be-entered-using-scanf - restricts spaces instead
+                    if (!scanf(" %5[^\n]", temp)) { // This handles all invalid inputs, and inputs that failed to assign to temp
+                        // is it possible to fail this?
+                        printf(FONT_RED "Invalid type input" FONT_RESET "\n");
+                        exit(104);
+                    } else {
+                        empty_stdin();
+                        // this removes all characters left over in the scanf
+                        if (isAlphabetOnly(temp)) {
+                            // checks if input is only characters a-z;A-Z
+                            strcpy(PlayerArray[i].player_name, temp);
+                            break;
+                        }
+                        // Below will only run if above check fails
+                        printf(
+                            FONT_RED "Invalid type input" FONT_RESET
+                                    " - failed alphabet only test\n"
+                        );
+                    }
                 }
             }
         }
     }
+
+    // final object initialization
     CardDeck Deck; // main game deck
     init_deck(&Deck);
+    int load_round = 1; // first round check for if you loaded the game, 0 all other rounds
+    // Game start
     printf("\n\n\n\n" FONT_GREEN "Game Start!" FONT_RESET "\n\n\n");
-
-
     while(1) { // main game loop
+
         // remove players who cant play
         Player temp_array[Params.num_players];
         int added_players = 0;
@@ -217,24 +246,45 @@ int main(void) {
                 }
             }
         }
+
         // all players remaining
         Params.num_players = added_players;
         for (int i = 0; i < Params.num_players; i++) {
             PlayerArray[i] = temp_array[i];
             // reasign temp to main array
         }
+
+        // win condition check, only 1 player remaining
         if (Params.num_players <= 1) { // <Win Condition>
             break;
         }
+
+        // Save Game check, only runs on
+        if (Params.round && !load_round) {
+            printf(
+                "Save and quit? Y for yes, anything else to keep playing\n-> "
+            ); // Ask to save
+            char save_choice;
+            scanf(" %c", &save_choice);
+            empty_stdin();
+            if (save_choice == 'Y') {
+                save_game(PlayerArray, &Params);
+                // this break escapes the main game loop
+                break;
+            }
+        }
+
         // setup for next round
-        Params.pool = 0;
+        Params.pool = 0; // reset pool
         for (int i = 0; i < 4; i++) {
             shuffle(&Deck); // just so its really shuffled lol
         }
+        // Passes button and resets deck idx if not the first round
         if (Params.round) {
-            Params.button_idx = (Params.button_idx+1)%Params.num_players; // pass the button (starting player) to the right if not the first round
+            Params.button_idx = (Params.button_idx + 1) % Params.num_players; // pass the button (starting player) to the right if not the first round
             Deck.deck_idx = 0; // reset deck idx
         }
+        // Deals cards to all remaining players, and resets their per-round variables
         for (int i = 0; i<Params.num_players; i++) {
             PlayerArray[i].player_cards[0] = Deck.array[Deck.deck_idx];
             Deck.deck_idx += 1;
@@ -244,38 +294,45 @@ int main(void) {
             PlayerArray[i].bet = 0;
             PlayerArray[i].total_bet = 0;
         }
+
         // first round of betting- button and person to right of button need to
         // bid atleast 2 and 1 respectively
         Params.bet_round = 1;
         print_game(PlayerArray, &Params, "", "", 0, 0);
         bettinground(PlayerArray, &Params);
+
+        // Check inbetween rounds to see if theres still at least 2 players in play
         if (num_in_play(PlayerArray, Params.num_players) > 1) {
-            for (int i = 0; i < 3; i++) { // the flop
+            for (int i = 0; i < 3; i++) { // the flop, deals 3 face-up cards
                 Params.Dealer[i] = Deck.array[Deck.deck_idx];
                 Deck.deck_idx += 1;
             }
-            // print dealer cards
+            // 2nd Betting round
             Params.bet_round = 2;
             bettinground(PlayerArray, &Params);
             if (num_in_play(PlayerArray, Params.num_players) > 1) {
                 Params.Dealer[3] = Deck.array[Deck.deck_idx]; // 4th dealer card
                 Deck.deck_idx += 1;
+
                 // betting round 3
                 Params.bet_round = 3;
                 bettinground(PlayerArray, &Params);
                 if (num_in_play(PlayerArray, Params.num_players) > 1) {
                     Params.Dealer[4] = Deck.array[Deck.deck_idx]; // 5th, last dealer card
                     Deck.deck_idx += 1;
+
+                    // betting round 4, last betting round
                     Params.bet_round = 4;
                     print_game(PlayerArray, &Params, "", "", 1, 1);
                     bettinground(PlayerArray, &Params);
                 }
             }
         }
-
-        // removes shown player cards
+        // removes last players shown cards
         print_game(PlayerArray, &Params, "", "", 0, 1);
         printf("\n\n\n\n\n");
+
+        // Determine Round Winner
         printf(
             FONT_CYAN "Round Over!" FONT_RESET
                       "\n\nEnter any letter to reveal winner!\n-> "
@@ -284,9 +341,9 @@ int main(void) {
         scanf(" %c", &garbs);
         empty_stdin();
         printf("- - - - - - - - - - - - - - - - - - - - - - - - - -\n\n");
-        // find inital winner(s)
+        // checks if only 1 player in-play, if so gives them the pool -- does not show cards of the winning player
         if (num_in_play(PlayerArray, Params.num_players) == 1) {
-            for (int i = 0; i<Params.num_players; i++) {
+            for (int i = 0; i<Params.num_players; i++) { // cycles to winner
                 if (PlayerArray[i].in_play) {
                     PlayerArray[i].balance += Params.pool;
                     printf(
@@ -297,21 +354,29 @@ int main(void) {
                     );
                 }
             }
-        } else { // reveal turn, decide winner
-            int player_scores[10] = {0};
-            int winners[10] = {0};
-            int highestscore = 0;
-            int num_highest = 1;
+        }
+        // More than two players are in play, decide who wins
+        else {
+            int player_scores[10] = {0}; // scores of all players in play- 0 if player is not in play
+            int winners[10] = {0}; // saves idx of the decided winners
+            int highestscore = 0; // highest hand score of the round
+            int num_highest = 1; // number of people that have the highest hand score
+
+            // prints dealer cards
             printf(FONT_CYAN "Dealer's Cards:" FONT_RESET " ");
             for (int k = 0; k<5; k++) {
                 printcard(Params.Dealer[k]);
             }
             printf("\n");
+
+            // iterates through all players in play, and prints their cards
             for (int k = 0; k < Params.num_players; k++) {
                 if (PlayerArray[k].in_play) {
+                    // saves all players hand scores
+                    // all folded players are 0 anyways so they dont matter - this method preserves idx
                     player_scores[k] = hand_rankings(&PlayerArray[k], &Params);
-                    // all folded players are 0 anyways so they dont matter- this preserves idx
 
+                    // prints player cards and hand name
                     printf(
                         "%s's (P%d) Cards: ",
                         PlayerArray[k].player_name,
@@ -324,6 +389,7 @@ int main(void) {
                     printf("\n");
                 }
             }
+            // finds the highest hand score and the number of people with that score
             for (int k = 0; k < Params.num_players; k++) {
                 if (player_scores[k] >= highestscore) {
                     if (highestscore == player_scores[k]) {
@@ -334,6 +400,7 @@ int main(void) {
                     }
                 }
             }
+            // iterates through list to save all of the players with the highest hand score
             int n = 0;
             for (int k = 0; k < Params.num_players; k++) {
                 if (highestscore == player_scores[k]) {
@@ -344,9 +411,12 @@ int main(void) {
                     }
                 }
             }
-            int indx_after_button = 15;
-            for (int k = 0; k<Params.num_players; k++) {
-                int current_player = (Params.button_idx + 1 + k) % Params.num_players;
+            // Iterates through list to find the first winner to direct left of button player.
+            // This is used to settle ties
+            int indx_after_button = 15; // index of winner with the tie break
+            // ^ base value set as random number above 10 (max possible num of players)
+            for (int k = 0; k < Params.num_players; k++) {
+                int current_player = (Params.button_idx + 1 + k) % Params.num_players; // iterates through from left of button
                 int match = 0;
                 for (int i = 0; i < num_highest; i++) {
                     if (current_player == winners[i]) {
@@ -359,15 +429,16 @@ int main(void) {
                     break;
                 }
             }
+            // Error handling if tie break idx not set
             if (indx_after_button == 15) {
                 printf("idx not matched");
                 exit(192);
             }
-            // apply winnings (player[i].balance += pool)
-            int avg_winnings = Params.pool / num_highest;
-            int extra = Params.pool % num_highest;
+
+            // apply winnings
+            int avg_winnings = Params.pool / num_highest; // all winners recieve this
+            int extra = Params.pool % num_highest; // tie break recieves any in extra
             for (int k = 0; k < num_highest; k++) {
-                // int current_player = (k+Params.button_idx)%Params.num_players;
                 int total_earned = 0;
                 if (winners[k] == indx_after_button) {
                     total_earned = avg_winnings + extra;
@@ -375,6 +446,7 @@ int main(void) {
                     total_earned = avg_winnings;
                 }
                 PlayerArray[winners[k]].balance += total_earned;
+                // prints if multiple users tied
                 if (num_highest != 1) {
                     printf(
                         "\n" FONT_YELLOW
@@ -385,7 +457,9 @@ int main(void) {
                         total_earned,
                         hand_name(player_scores[winners[k]])
                     );
-                } else {
+                }
+                // single winner
+                else {
                     printf(
                         "\n" FONT_GREEN
                         "Player %d (%s) Won! They earn %d chips." FONT_RESET
@@ -398,20 +472,31 @@ int main(void) {
                 }
             }
         }
+
+        // User input to delay next round start
         printf("\n\nEnter any letter to continue\n-> ");
         char garb;
         scanf(" %c", &garb);
         empty_stdin();
         printf("\n\n\n\n\n\n\n");
+
+        // increment round variables
         Params.round += 1;
+        // If first round after starting program, sets load round to 0
+        if (load_round == 1) {
+            load_round = 0;
+        }
         }
 
-    printf(
-        "\n\n\n" FONT_YELLOW
-        "Game Over! Last Player standing, %s (P%d) Wins!" FONT_RESET "\n",
-        PlayerArray[0].player_name,
-        PlayerArray[0].player_id
-    );
+    // Game End
+    if (Params.num_players == 1) { // Checks if game was ended by save quitting, if not prints Game Winner
+        printf(
+            "\n\n\n" FONT_YELLOW
+            "Game Over! Last Player standing, %s (P%d) Wins!" FONT_RESET "\n",
+            PlayerArray[0].player_name,
+            PlayerArray[0].player_id
+        );
+    }
     return 0;
 }
 
@@ -743,7 +828,7 @@ void shuffle(CardDeck *a) {
 }
 
 /**
- * @brief Handles 90% of the printing of the game, all in one place for nice printing
+ * @brief Handles 90% of the printing of the game, all in one place for nice formating
  *
  * @param PlayerArray Array of Players
  * @param Params Game Paramaters
@@ -1137,4 +1222,81 @@ char* hand_name(int score) {
     if (hand == 3) {return "Two pair";}
     if (hand == 2) {return "One pair";}
     return "High card";
+}
+
+/**
+ * @brief Saves game between rounds
+ *
+ * @param PlayerArray Array of Players still in the game
+ * @param Params Game paramaters
+ */
+void save_game(Player PlayerArray[], GameParams* Params) {
+    FILE* file = fopen("poker_save.txt", "w");
+    if (file == NULL) {
+        printf("Could not save game.\n");
+        return;
+    }
+
+    fprintf(
+        file,
+        "%d %d %d\n",
+        Params->num_players,
+        Params->round,
+        Params->button_idx
+    );
+
+    for (int i = 0; i < Params->num_players; i++) {
+        fprintf(
+            file,
+            "%d %s %d\n",
+            PlayerArray[i].player_id,
+            PlayerArray[i].player_name,
+            PlayerArray[i].balance
+        );
+    }
+
+    fclose(file);
+    printf("Saved game to poker_save.txt!\n");
+}
+
+
+/**
+ * @brief Loads saved game
+ *
+ * @param PlayerArray Array of Players still in the game
+ * @param Params Game paramaters
+ */
+void load_game(Player PlayerArray[], GameParams* Params) {
+    FILE* file = fopen("poker_save.txt", "r");
+    if (file == NULL) {
+        printf("No save file found.\n");
+        return;
+    }
+
+    int saved_players = 0;
+    fscanf(
+        file, "%d %d %d", &saved_players, &Params->round, &Params->button_idx
+    );
+
+    if (saved_players < 2 || saved_players > 10) {
+        printf("Invalid save file data.\n");
+        fclose(file);
+        return;
+    }
+
+    Params->num_players = saved_players;
+
+    for (int i = 0; i < Params->num_players; i++) {
+        init_player(&PlayerArray[i], i);
+        fscanf(
+            file,
+            "%d %7s %d",
+            &PlayerArray[i].player_id,
+            PlayerArray[i].player_name,
+            &PlayerArray[i].balance
+        );
+    }
+
+    fclose(file);
+    printf("Loaded saved game!\n");
 }
