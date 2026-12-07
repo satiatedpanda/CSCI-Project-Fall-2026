@@ -5,7 +5,7 @@
 
 /*  blackjack.c
     Program runs 1 player blackjack in the terminal
-    Rules fround from: 
+    Rules fround from:
     https://bicyclecards.com/how-to-play/blackjack
 */
 
@@ -36,7 +36,7 @@ int main(void) {
         for (int card = 0; card <= 51;
              card++) { // Loop through card values 1 to 13
             CardDecks[index] = card; // Store the card value at current index
-            index++;                // Move to the next array spot            
+            index++;                // Move to the next array spot
         }
     }
 
@@ -96,7 +96,7 @@ int main(void) {
             for (int j = 0; j < 10; j++)
             {
                 player_cards[j][i] = -1;
-            }               
+            }
         }
         int num_player_cards[10] = {0};
         int num_dealer_cards = 0;
@@ -115,12 +115,9 @@ int main(void) {
         deck_idx++;
         num_player_cards[0]++;
         // player turn
-        int player_done = 0;
-        int split_num = 0;
-        // player turn
         player_turn(CardDecks, &deck_idx, &balance, &bet, dealer_cards, player_cards, num_player_cards, 0);
         // dealer turn
-        printf("\n\n-- Dealers Turn --\n");        
+        printf("\n\n-- Dealers Turn --\n");
         printf("Dealer Cards: ");
         for (int i = 0; i < num_dealer_cards; i++) {
             print_card(dealer_cards[i]);
@@ -144,7 +141,7 @@ int main(void) {
                 split_depth = k;
                 break;
             }
-        }        
+        }
         for (int k = 0; k < split_depth; k++)
         {
             // payout bet
@@ -170,7 +167,7 @@ int main(void) {
                     won = -1;
                     printf("You Lost!\n");
                 }
-            }            
+            }
             // Kevin
             if (won == 1) {
                 balance = balance + (bet * 2);
@@ -189,7 +186,7 @@ int main(void) {
             }
             // printf("Player: %d Dealer: %d\n", player_score, dealer_score);
         }
-        
+
 
     // ask if want to continue, if no set inprogress to 1
     if (balance > 0) {
@@ -202,7 +199,7 @@ int main(void) {
         } else {
             inProgress++;
         }
-    }   
+    }
     // print total money, and thank user for playing
     printf("Thank you for playing\n\n");
 }
@@ -217,7 +214,7 @@ void player_turn(int CardDecks[], int * deck_idx, int * balance, int * bet, int 
     {
         printf("\n\nCurrent Split: %d\n", depth);
     }
-    
+
     while (player_done == 0) {
         // Hit, Stand, Double Down, Split (the hard one)
         // split can be done a max of 5 times (made so my life is easier,
@@ -232,7 +229,7 @@ void player_turn(int CardDecks[], int * deck_idx, int * balance, int * bet, int 
             for (int i = 0; i < num_player_cards[depth]; i++) {
                 print_card(player_cards[depth][i]);
             }
-            printf("\n");             
+            printf("\n");
             int current_score = score_cards(player_cards[depth], num_player_cards[depth]);
             if (current_score >= 21) {
                 if (current_score == 21) {
@@ -249,7 +246,7 @@ void player_turn(int CardDecks[], int * deck_idx, int * balance, int * bet, int 
                 good_guess++; // for instant blackjack OR bust
                 player_input = 'Z';
                 continue;
-            }           
+            }
             if (((player_cards[depth][0] % 13) == (player_cards[depth][1] % 13)) && (depth < 9) && (has_split == 0)) {
                 printf(
                     "Select An Option\nHit (H), Stand (S), Double Down "
@@ -294,19 +291,19 @@ void player_turn(int CardDecks[], int * deck_idx, int * balance, int * bet, int 
                 // bet doubles, you get one more card, then you stand
                 player_cards[depth][num_player_cards[depth]] = CardDecks[*deck_idx];
                 printf("Your New Card is: ");
-                print_card(player_cards[depth][num_player_cards[depth]]);    
-                printf("\n");            
+                print_card(player_cards[depth][num_player_cards[depth]]);
+                printf("\n");
                 num_player_cards[depth]++;
                 *deck_idx += 1;
                 int current_score = score_cards(player_cards[depth], num_player_cards[depth]);
                 if (current_score > 21) {
                     printf("Bust!\n");
-                    printf("Your Score: % (Max 21).\n", current_score);    
+                    printf("Your Score: %d (Max 21).\n", current_score);
                 } else if (current_score == 21){
                     printf("Nice 21!\n");
                 }
-                player_done++;                           
-                
+                player_done++;
+
             } else {
                 printf("Not enough money to double down.\n");
             }
@@ -317,7 +314,7 @@ void player_turn(int CardDecks[], int * deck_idx, int * balance, int * bet, int 
             player_cards[depth+1][1] = CardDecks[*deck_idx];
             *deck_idx += 1;
             num_player_cards[depth+1] = 2;
-            has_split == 1;
+            has_split = 1;
             *balance = *balance - *bet;
             player_turn(CardDecks, deck_idx, balance, bet, dealer_cards, player_cards,num_player_cards, depth+1);
         }
