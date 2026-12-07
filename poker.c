@@ -86,10 +86,7 @@ char* hand_name(int score);
 void save_game(Player PlayerArray[], GameParams* Params);
 void load_game(Player PlayerArray[], GameParams* Params);
 
-/**
- * @brief Main function, includes the main game itself
- * Will continue to loop in main game loop until only a single player remains
- */
+
 /**
  * @brief Main function, includes the main game itself
  * Will continue to loop in main game loop until only a single player remains
