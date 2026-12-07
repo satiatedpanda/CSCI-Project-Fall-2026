@@ -17,6 +17,13 @@
 #include <string.h>
 #include <ctype.h>
 
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <locale.h>
+#endif
+
+
 typedef struct {
     char suit; // suit of card
     char value; // value of card
@@ -67,12 +74,19 @@ void print_game(Player PlayerArray[], GameParams *Params, char constr1[], char c
 void betting_round_start(GameParams *a);
 char* hand_name(int score);
 
-    /**
-     * @brief Main function, includes the main game itself
-     * Will continue to loop in main game loop until only a single player remains
-     */
+/**
+ * @brief Main function, includes the main game itself
+ * Will continue to loop in main game loop until only a single player remains
+ */
 int main(void) {
     printf("NOTE:\nPlease enlarge your terminal before playing, the game will malfunction if the terminal window is too small\n\n");
+
+    #ifdef _WIN32
+    SetConsoleOutputCP(CP_UTF8);
+    #else
+    setlocale(LC_ALL, "en_US.UTF-8");
+    #endif
+    
     GameParams Params;
     init_param(&Params);
     srand(time(NULL));
@@ -88,7 +102,7 @@ int main(void) {
     do {
         printf("How many Players will be playing? Input an integer from 2-10\n-> ");
         if (!scanf(" %d", &Params.num_players)) {
-            printf("Invalid type input\n");
+            fprintf(stderr, "Invalid input type\n");
             exit(102);
         }
         empty_stdin();
@@ -123,6 +137,7 @@ int main(void) {
                 if (!scanf(" %5[^\n]", temp)) {
                     // is it possible to fail this?
                     printf("Invalid type input\n");
+                    fprintf(stderr, "Invalid input type\n");
                     exit(104);
                 } else {
                     empty_stdin();
@@ -139,6 +154,8 @@ int main(void) {
     CardDeck Deck; // main game deck
     init_deck(&Deck);
     printf("\n\n\n\nGame Start!\n\n\n");
+
+
     while(1) { // main game loop
         //remove players who cant play
         Player temp_array[Params.num_players];
@@ -313,11 +330,11 @@ int main(void) {
     return 0;
 }
 
-    /**
-     * @brief Initilizes a CardDeck a with base values
-     * @param a A Deck of Cards, with idx of 0-51
-     * Made by: Devin
-     */
+/**
+ * @brief Initilizes a CardDeck a with base values
+ * @param a A Deck of Cards, with idx of 0-51
+ * Made by: Devin
+ */
 void init_deck(CardDeck *a) {
     char order[] = "23456789TJQKA";
     char suits[] = "HDCS";
@@ -331,21 +348,21 @@ void init_deck(CardDeck *a) {
     }
 }
 
-    /**
-     * @brief Initilizes a Card a with base values
-     * @param a A Card, with empty char values
-     */
+/**
+ * @brief Initilizes a Card a with base values
+ * @param a A Card, with empty char values
+ */
 void init_card(Card *a) {
 
     a->suit = '\0';
     a->value = '\0';
 }
 
-    /**
-     * @brief Initilizes a Player a with base values
-     * @param a A Player object to be initilized
-     * @param idx Player ID value, no ids can match
-     */
+/**
+ * @brief Initilizes a Player a with base values
+ * @param a A Player object to be initilized
+ * @param idx Player ID value, no ids can match
+ */
 void init_player(Player *a, int idx) {
     a->balance = 500;
     a->bet = 0;
@@ -359,10 +376,10 @@ void init_player(Player *a, int idx) {
     a->player_cards[1] = null_card;
 }
 
-    /**
-     * @brief Initilizes Game Paramaters a with base values
-     * @param a Struct of values critical for the game
-     */
+/**
+ * @brief Initilizes Game Paramaters a with base values
+ * @param a Struct of values critical for the game
+ */
 void init_param(GameParams *a) {
     a->bet_round = 0;
     a->button_idx = 0;
@@ -374,22 +391,37 @@ void init_param(GameParams *a) {
     a->to_call = 0;
 }
 
-    /**
-     * @brief Prints a card, in form [SV] where S is the suit and V is the value
-     */
+/**
+ * @brief Prints a card, in form [SV] where S is the suit and V is the value
+ */
 void printcard(Card a) {
+    char suit[10] = "";
+    switch (a.suit) {
+        case 'H':
+            strcpy(suit, "\u2665");
+            break;
+        case 'D':
+            strcpy(suit, "\u2666");
+            break;
+        case 'C':
+            strcpy(suit, "\u2663");
+            break;
+        case 'S':
+            strcpy(suit, "\u2660");
+            break;
+    }
     if (a.value == 'T') {
-        printf("[%c%s] ", a.suit, "10");
+        printf("[%s%s] ", suit, "10");
     } else {
-        printf("[%c%c] ", a.suit, a.value);
+        printf("[%s%c] ", suit, a.value);
     }
 }
 
-    /**
-     * @brief Returns true if the passed str has only alphabet characters
-     * @param str String to be checked
-     * found at: https://www.tutorialkart.com/c-programming/how-to-check-if-a-string-contains-only-alphabets-in-c/
-     */
+/**
+ * @brief Returns true if the passed str has only alphabet characters
+ * @param str String to be checked
+ * found at: https://www.tutorialkart.com/c-programming/how-to-check-if-a-string-contains-only-alphabets-in-c/
+ */
 int isAlphabetOnly(char str[]) {
     int i = 0;
     while (str[i] != '\0') {
